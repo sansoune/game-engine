@@ -1,4 +1,8 @@
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
+mod mat3;
+mod quat;
+pub use mat3::Mat3;
+pub use quat::Quat;
 
 pub const CELL_SIZE: f64 = 128.0;
 

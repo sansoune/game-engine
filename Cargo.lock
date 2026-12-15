@@ -9,3 +9,10 @@ version = "0.1.0"
 [[package]]
 name = "engine-math"
 version = "0.1.0"
+
+[[package]]
+name = "engine-physics"
+version = "0.1.0"
+dependencies = [
+ "engine-math",
+]

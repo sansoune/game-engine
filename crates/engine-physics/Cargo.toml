@@ -1,0 +1,7 @@
+[package]
+name = "engine-physics"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+engine-math.workspace = true
