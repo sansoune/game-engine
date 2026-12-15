@@ -1,0 +1,12 @@
+[package]
+name = "entry"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+wgpu.workspace = true
+winit.workspace = true
+pollster.workspace = true
+env_logger.workspace = true
+engine-core.workspace = true
+engine-render.workspace = true

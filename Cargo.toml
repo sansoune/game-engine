@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "entry"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,13 @@ edition = "2024"
 engine-core = { path = "crates/engine-core" }
 engine-math = { path = "crates/engine-math" }
 engine-physics = { path = "crates/engine-physics" }
+engine-render = { path = "crates/engine-render" }
+
+wgpu = "31"
+winit = "0.30"
+pollster = "0.4"
+env_logger = "0.11"
+log = "0.4"
 
 
 [workspace.target.x86_64-pc-windows-gnu]
