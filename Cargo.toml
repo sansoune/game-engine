@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+
+
+[workspace.target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
