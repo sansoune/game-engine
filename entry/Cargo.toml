@@ -10,3 +10,5 @@ pollster.workspace = true
 env_logger.workspace = true
 engine-core.workspace = true
 engine-render.workspace = true
+engine-physics.workspace = true
+engine-math.workspace = true

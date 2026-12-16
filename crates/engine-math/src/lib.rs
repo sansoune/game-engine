@@ -3,6 +3,7 @@ mod mat3;
 mod quat;
 mod mat4;
 pub use mat3::Mat3;
+pub use mat4::Mat4;
 pub use quat::Quat;
 
 pub const CELL_SIZE: f64 = 128.0;

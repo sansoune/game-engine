@@ -1,12 +1,16 @@
+mod scene;
 use std::sync::Arc;
-use std::time::{Instant, Duration};
+use std::time::{Duration, Instant};
 
 use engine_core::{FixedStepLoop, PHYSICS_HZ};
-use engine_render::{Frame, Renderer};
+use engine_math::Vec3;
+use engine_render::{DebugDraw, Frame, OrbitCamera, Renderer};
+use scene::Scene;
 use winit::{
     application::ApplicationHandler,
-    event::WindowEvent,
+    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoop},
+    keyboard::{KeyCode, PhysicalKey},
     window::{Window, WindowId},
 };
 
@@ -19,9 +23,16 @@ struct Gfx {
 struct App {
     gfx: Option<Gfx>,
     sim: FixedStepLoop,
+    scene: Scene,
+    camera: OrbitCamera,
+    draw: DebugDraw,
+    dragging: bool,
+    cursor: (f64, f64),
     last: Instant,
     fps_since: Instant,
     frames: u32,
+    paused: bool,
+    step_once: bool,
 }
 
 impl App {
@@ -29,9 +40,16 @@ impl App {
         Self {
             gfx: None,
             sim: FixedStepLoop::new(PHYSICS_HZ),
+            scene: Scene::new(),
+            camera: OrbitCamera::new(Vec3::new(0.9, 0.6, 0.0), 5.0),
+            draw: DebugDraw::default(),
+            dragging: false,
+            cursor: (0.0, 0.0),
             last: Instant::now(),
             fps_since: Instant::now(),
             frames: 0,
+            paused: false,
+            step_once: false,
         }
     }
 }
@@ -47,18 +65,24 @@ impl ApplicationHandler for App {
                 .expect("failed to create window"),
         );
 
-        let instance = wgpu::Instance::new(
-            wgpu::InstanceDescriptor::new_with_display_handle_from_env(Box::new(
-                event_loop.owned_display_handle(),
-            )),
-        );
-        let surface = instance.create_surface(window.clone()).expect("failed to create surface");
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle_from_env(
+                Box::new(event_loop.owned_display_handle()),
+            ));
+        let surface = instance
+            .create_surface(window.clone())
+            .expect("failed to create surface");
         let size = window.inner_size();
-        let renderer = pollster::block_on(Renderer::new(&instance, surface, size.width, size.height));
+        let renderer =
+            pollster::block_on(Renderer::new(&instance, surface, size.width, size.height));
 
         window.request_redraw();
         self.last = Instant::now();
-        self.gfx = Some(Gfx { window, instance, renderer });
+        self.gfx = Some(Gfx {
+            window,
+            instance,
+            renderer,
+        });
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -67,21 +91,69 @@ impl ApplicationHandler for App {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(s) => gfx.renderer.resize(s.width, s.height),
+
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => {
+                self.dragging = state == ElementState::Pressed;
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                if self.dragging {
+                    self.camera.rotate(
+                        (position.x - self.cursor.0) as f32,
+                        (position.y - self.cursor.1) as f32,
+                    );
+                }
+                self.cursor = (position.x, position.y);
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let notches = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y,
+                    MouseScrollDelta::PixelDelta(p) => (p.y / 40.0) as f32,
+                };
+                self.camera.zoom(notches);
+            }
+
+            WindowEvent::KeyboardInput { event, .. }
+                if event.state == ElementState::Pressed && !event.repeat =>
+            {
+                match event.physical_key {
+                    PhysicalKey::Code(KeyCode::Space) => self.paused = !self.paused,
+                    PhysicalKey::Code(KeyCode::KeyN) => self.step_once = true,
+                    PhysicalKey::Code(KeyCode::KeyR) => self.scene.reset(),
+                    _ => {}
+                }
+            }
+
             WindowEvent::RedrawRequested => {
                 let now = Instant::now();
                 let adv = self.sim.advance(now - self.last);
                 self.last = now;
 
-                // Physics goes here, e.g.: for _ in 0..adv.steps { world.step(self.sim.dt()) }
-                // `adv.alpha` is the interpolation factor for rendering between steps.
-                let _ = adv;
+                let dt = self.sim.dt() as f32;
+                let steps = if self.paused {
+                    std::mem::take(&mut self.step_once) as u32
+                } else {
+                    adv.steps
+                };
+                for _ in 0..steps {
+                    self.scene.step(dt);
+                }
 
-                // Visible proof the fixed-step clock is running: the background breathes with sim time.
-                let t = self.sim.tick() as f64 * self.sim.dt();
-                let pulse = 0.5 + 0.5 * (t * 0.8).sin();
-                let clear = wgpu::Color { r: 0.02, g: 0.03 + 0.04 * pulse, b: 0.09, a: 1.0 };
+                self.draw.clear();
+                self.scene.draw(&mut self.draw);
 
-                if gfx.renderer.render(clear) == Frame::SurfaceLost {
+                let vp = self.camera.view_proj(gfx.renderer.aspect());
+                let clear = wgpu::Color {
+                    r: 0.02,
+                    g: 0.03,
+                    b: 0.06,
+                    a: 1.0,
+                };
+
+                if gfx.renderer.render(clear, &vp, &self.draw) == Frame::SurfaceLost {
                     let surface = gfx
                         .instance
                         .create_surface(gfx.window.clone())
@@ -92,9 +164,10 @@ impl ApplicationHandler for App {
                 self.frames += 1;
                 if self.fps_since.elapsed() >= Duration::from_secs(1) {
                     gfx.window.set_title(&format!(
-                        "engine | {} fps | tick {}",
+                        "engine | {} fps | tick {} | {} lines",
                         self.frames,
-                        self.sim.tick()
+                        self.sim.tick(),
+                        self.draw.len()
                     ));
                     self.frames = 0;
                     self.fps_since = Instant::now();
@@ -110,5 +183,7 @@ impl ApplicationHandler for App {
 fn main() {
     env_logger::init();
     let event_loop = EventLoop::new().expect("failed to create event loop");
-    event_loop.run_app(&mut App::new()).expect("event loop error");
+    event_loop
+        .run_app(&mut App::new())
+        .expect("event loop error");
 }

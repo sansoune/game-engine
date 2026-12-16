@@ -6,3 +6,5 @@ edition.workspace = true
 [dependencies]
 wgpu.workspace = true
 log.workspace = true
+bytemuck.workspace = true
+engine-math.workspace = true

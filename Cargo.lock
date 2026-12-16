@@ -440,6 +440,8 @@ dependencies = [
 name = "engine-render"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
+ "engine-math",
  "log",
  "wgpu",
 ]
@@ -449,6 +451,8 @@ name = "entry"
 version = "0.1.0"
 dependencies = [
  "engine-core",
+ "engine-math",
+ "engine-physics",
  "engine-render",
  "env_logger",
  "pollster",
