@@ -1,4 +1,3 @@
-
 use engine_math::{Quat, Vec3};
 use engine_scene::Transform;
 
@@ -46,11 +45,7 @@ fn matrix_applies_translation() {
 
 #[test]
 fn matrix_applies_scale() {
-    let transform = Transform::new(
-        Vec3::ZERO,
-        Quat::IDENTITY,
-        Vec3::new(2.0, 3.0, 4.0),
-    );
+    let transform = Transform::new(Vec3::ZERO, Quat::IDENTITY, Vec3::new(2.0, 3.0, 4.0));
 
     let result = transform.matrix().mul_point(Vec3::new(1.0, 1.0, 1.0));
 
@@ -62,16 +57,9 @@ fn matrix_applies_scale() {
 
 #[test]
 fn matrix_applies_rotation() {
-    let rotation = Quat::from_axis_angle(
-        Vec3::new(0.0, 0.0, 1.0),
-        std::f32::consts::FRAC_PI_2,
-    );
+    let rotation = Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), std::f32::consts::FRAC_PI_2);
 
-    let transform = Transform::new(
-        Vec3::ZERO,
-        rotation,
-        Vec3::new(1.0, 1.0, 1.0),
-    );
+    let transform = Transform::new(Vec3::ZERO, rotation, Vec3::new(1.0, 1.0, 1.0));
 
     let result = transform.matrix().mul_point(Vec3::new(1.0, 0.0, 0.0));
 
@@ -83,16 +71,9 @@ fn matrix_applies_rotation() {
 
 #[test]
 fn matrix_applies_scale_before_rotation() {
-    let rotation = Quat::from_axis_angle(
-        Vec3::new(0.0, 0.0, 1.0),
-        std::f32::consts::FRAC_PI_2,
-    );
+    let rotation = Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), std::f32::consts::FRAC_PI_2);
 
-    let transform = Transform::new(
-        Vec3::ZERO,
-        rotation,
-        Vec3::new(2.0, 1.0, 1.0),
-    );
+    let transform = Transform::new(Vec3::ZERO, rotation, Vec3::new(2.0, 1.0, 1.0));
 
     let result = transform.matrix().mul_point(Vec3::new(1.0, 0.0, 0.0));
 
@@ -104,16 +85,9 @@ fn matrix_applies_scale_before_rotation() {
 
 #[test]
 fn translation_is_not_affected_by_rotation_or_scale() {
-    let rotation = Quat::from_axis_angle(
-        Vec3::new(0.0, 0.0, 1.0),
-        std::f32::consts::FRAC_PI_2,
-    );
+    let rotation = Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), std::f32::consts::FRAC_PI_2);
 
-    let transform = Transform::new(
-        Vec3::new(5.0, 6.0, 7.0),
-        rotation,
-        Vec3::new(2.0, 3.0, 4.0),
-    );
+    let transform = Transform::new(Vec3::new(5.0, 6.0, 7.0), rotation, Vec3::new(2.0, 3.0, 4.0));
 
     let result = transform.matrix().mul_point(Vec3::ZERO);
 

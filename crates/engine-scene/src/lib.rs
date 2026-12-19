@@ -4,34 +4,12 @@ pub use transform::Transform;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Default)]
-struct Hierarchy {
-    parent: Option<EntityId>,
-    children: BTreeSet<EntityId>,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct EntityId(u64);
 
 impl EntityId {
     pub const fn get(self) -> u64 {
         self.0
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct EntityHandle {
-    index: u32,
-    generation: u32,
-}
-
-impl EntityHandle {
-    pub const fn index(self) -> u32 {
-        self.index
-    }
-
-    pub const fn generation(self) -> u32 {
-        self.generation
     }
 }
 
@@ -44,16 +22,20 @@ pub enum SceneError {
     HierarchyCycle,
 }
 
+#[derive(Default)]
+struct Hierarchy {
+    parent: Option<EntityId>,
+    children: BTreeSet<EntityId>,
+}
+
 struct Slot {
-    generation: u32,
     entity: Option<EntityId>,
-    retired: bool,
 }
 
 pub struct Scene {
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
-    entities: BTreeMap<EntityId, EntityHandle>,
+    entities: BTreeMap<EntityId, u32>,
     hierarchy: BTreeMap<EntityId, Hierarchy>,
     next_entity_id: u64,
 }
@@ -70,13 +52,19 @@ impl Scene {
             slots: Vec::new(),
             free_slots: Vec::new(),
             entities: BTreeMap::new(),
-            next_entity_id: 1,
             hierarchy: BTreeMap::new(),
+            next_entity_id: 1,
         }
     }
 
-    pub fn create_entity(&mut self) -> Result<EntityHandle, SceneError> {
+    pub fn create_entity(&mut self) -> Result<EntityId, SceneError> {
+        let next_entity_id = self
+            .next_entity_id
+            .checked_add(1)
+            .ok_or(SceneError::EntityIdExhausted)?;
+
         let reused_index = self.free_slots.last().copied();
+
         let new_index = if reused_index.is_none() {
             Some(u32::try_from(self.slots.len()).map_err(|_| SceneError::EntityCapacityExceeded)?)
         } else {
@@ -85,62 +73,31 @@ impl Scene {
 
         let id = EntityId(self.next_entity_id);
 
-        self.next_entity_id = self
-            .next_entity_id
-            .checked_add(1)
-            .ok_or(SceneError::EntityIdExhausted)?;
-
-        let handle = if let Some(index) = reused_index {
+        let index = if let Some(index) = reused_index {
             self.free_slots.pop();
 
             let slot = &mut self.slots[index as usize];
 
             debug_assert!(slot.entity.is_none());
-            debug_assert!(!slot.retired);
 
             slot.entity = Some(id);
-
-            EntityHandle {
-                index,
-                generation: slot.generation,
-            }
+            index
         } else {
             let index = new_index.expect("new slot index was checked");
 
-            self.slots.push(Slot {
-                generation: 0,
-                entity: Some(id),
-                retired: false,
-            });
-
-            EntityHandle {
-                index,
-                generation: 0,
-            }
+            self.slots.push(Slot { entity: Some(id) });
+            index
         };
 
-        self.entities.insert(id, handle);
+        self.next_entity_id = next_entity_id;
+        self.entities.insert(id, index);
         self.hierarchy.insert(id, Hierarchy::default());
 
-        Ok(handle)
+        Ok(id)
     }
 
-    pub fn entity_id(&self, handle: EntityHandle) -> Option<EntityId> {
-        let slot = self.slots.get(handle.index as usize)?;
-
-        if slot.generation != handle.generation {
-            return None;
-        }
-
-        slot.entity
-    }
-
-    pub fn find_entity(&self, id: EntityId) -> Option<EntityHandle> {
-        self.entities.get(&id).copied()
-    }
-
-    pub fn contains(&self, handle: EntityHandle) -> bool {
-        self.entity_id(handle).is_some()
+    pub fn contains(&self, id: EntityId) -> bool {
+        self.entities.contains_key(&id)
     }
 
     pub fn parent(&self, entity: EntityId) -> Option<EntityId> {
@@ -160,12 +117,12 @@ impl Scene {
         entity: EntityId,
         new_parent: Option<EntityId>,
     ) -> Result<(), SceneError> {
-        if !self.hierarchy.contains_key(&entity) {
+        if !self.contains(entity) {
             return Err(SceneError::InvalidEntity);
         }
 
         if let Some(parent) = new_parent {
-            if !self.hierarchy.contains_key(&parent) {
+            if !self.contains(parent) {
                 return Err(SceneError::InvalidEntity);
             }
 
@@ -212,46 +169,49 @@ impl Scene {
     }
 
     pub fn destroy_entity(&mut self, id: EntityId) -> Result<(), SceneError> {
-        let Some(handle) = self.entities.get(&id).copied() else {
+        let Some(&index) = self.entities.get(&id) else {
             return Err(SceneError::InvalidEntity);
         };
 
-        let Some(hierarchy) = self.hierarchy.remove(&id) else {
+        let Some(slot) = self.slots.get(index as usize) else {
             return Err(SceneError::InvalidEntity);
         };
+
+        if slot.entity != Some(id) || !self.hierarchy.contains_key(&id) {
+            return Err(SceneError::InvalidEntity);
+        }
+
+        let hierarchy = self.hierarchy.get(&id).unwrap();
 
         if let Some(parent) = hierarchy.parent {
-            if let Some(parent_hierarchy) = self.hierarchy.get_mut(&parent) {
-                parent_hierarchy.children.remove(&id);
+            if !self.hierarchy.contains_key(&parent) {
+                return Err(SceneError::InvalidEntity);
             }
+        }
+
+        for child in &hierarchy.children {
+            if !self.hierarchy.contains_key(child) {
+                return Err(SceneError::InvalidEntity);
+            }
+        }
+
+        let hierarchy = self.hierarchy.remove(&id).unwrap();
+
+        if let Some(parent) = hierarchy.parent {
+            self.hierarchy
+                .get_mut(&parent)
+                .unwrap()
+                .children
+                .remove(&id);
         }
 
         for child in hierarchy.children {
-            if let Some(child_hierarchy) = self.hierarchy.get_mut(&child) {
-                child_hierarchy.parent = None;
-            }
+            self.hierarchy.get_mut(&child).unwrap().parent = None;
         }
 
-        let Some(slot) = self.slots.get_mut(handle.index as usize) else {
-            return Err(SceneError::InvalidEntity);
-        };
-
-        if slot.generation != handle.generation {
-            return Err(SceneError::InvalidEntity);
-        }
-
-        let Some(slot_entity) = slot.entity.take() else {
-            return Err(SceneError::InvalidEntity);
-        };
-
-        self.entities.remove(&slot_entity);
-
-        if let Some(next_generation) = slot.generation.checked_add(1) {
-            slot.generation = next_generation;
-            self.free_slots.push(handle.index);
-        } else {
-            slot.retired = true;
-        }
+        self.slots[index as usize].entity = None;
+        self.entities.remove(&id);
+        self.free_slots.push(index);
 
         Ok(())
     }
@@ -264,19 +224,7 @@ impl Scene {
         self.entities.is_empty()
     }
 
-    pub fn entities(&self) -> impl Iterator<Item = (EntityHandle, EntityId)> + '_ {
-        self.slots.iter().enumerate().filter_map(|(index, slot)| {
-            let id = slot.entity?;
-
-            let index = u32::try_from(index).ok()?;
-
-            Some((
-                EntityHandle {
-                    index,
-                    generation: slot.generation,
-                },
-                id,
-            ))
-        })
+    pub fn entities(&self) -> impl Iterator<Item = EntityId> + '_ {
+        self.entities.keys().copied()
     }
 }
