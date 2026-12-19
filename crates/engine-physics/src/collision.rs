@@ -198,8 +198,8 @@ fn face_contacts(r: &Obb, inc: &Obb, ri: usize, n: Vec3) -> ([Contact; 4], usize
     // Incident face: the face of `inc` most facing against `n`.
     let mut jm = 0;
     let mut dm = 0.0_f32;
-    for j in 0..3 {
-        let d = n.dot(inc.axes[j]).abs();
+    for (j, axis) in inc.axes.iter().enumerate() {
+        let d = n.dot(*axis).abs();
         if d > dm {
             dm = d;
             jm = j;
@@ -256,8 +256,8 @@ fn reduce(c: &[Contact], n: Vec3) -> ([Contact; 4], usize) {
     }
 
     let mut i0 = 0;
-    for i in 1..c.len() {
-        if c[i].depth > c[i0].depth {
+    for (i, contact) in c.iter().enumerate() {
+        if contact.depth > c[i0].depth {
             i0 = i;
         }
     }
@@ -265,11 +265,11 @@ fn reduce(c: &[Contact], n: Vec3) -> ([Contact; 4], usize) {
 
     let mut i1 = if i0 == 0 { 1 } else { 0 };
     let mut best = (c[i1].point - p0).length_squared();
-    for i in 0..c.len() {
+    for (i, contact) in c.iter().enumerate() {
         if i == i0 {
             continue;
         }
-        let d = (c[i].point - p0).length_squared();
+        let d = (contact.point - p0).length_squared();
         if d > best {
             best = d;
             i1 = i;
@@ -278,8 +278,8 @@ fn reduce(c: &[Contact], n: Vec3) -> ([Contact; 4], usize) {
 
     let line = c[i1].point - p0;
     let (mut imax, mut smax, mut imin, mut smin) = (i0, 0.0_f32, i0, 0.0_f32);
-    for i in 0..c.len() {
-        let s = line.cross(c[i].point - p0).dot(n);
+    for (i, contact) in c.iter().enumerate() {
+        let s = line.cross(contact.point - p0).dot(n);
         if s > smax {
             smax = s;
             imax = i;

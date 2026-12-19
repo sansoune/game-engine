@@ -311,10 +311,10 @@ impl World {
             if b.layer & layer_mask == 0 {
                 continue;
             }
-            if let Some(hit) = b.obb().raycast(origin, dir, max_t) {
-                if best.as_ref().is_none_or(|(_, cur)| hit.t < cur.t) {
-                    best = Some((h, hit));
-                }
+            if let Some(hit) = b.obb().raycast(origin, dir, max_t)
+                && best.as_ref().is_none_or(|(_, cur)| hit.t < cur.t)
+            {
+                best = Some((h, hit));
             }
         }
         best
