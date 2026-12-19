@@ -36,7 +36,10 @@ impl MeshData {
                 for k in 0..3 {
                     p[k] = (n[k] + u[k] * su + v[k] * sv) * h[k];
                 }
-                vertices.push(Vertex { position: p, normal: n });
+                vertices.push(Vertex {
+                    position: p,
+                    normal: n,
+                });
             }
             indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
         }
@@ -85,8 +88,21 @@ impl MeshBatch {
         self.instances.is_empty()
     }
 
-    pub fn draw(&mut self, mesh: MeshId, position: Vec3, rotation: Quat, scale: Vec3, color: [f32; 3]) {
-        self.instances.push(MeshInstance { mesh, position, rotation, scale, color });
+    pub fn draw(
+        &mut self,
+        mesh: MeshId,
+        position: Vec3,
+        rotation: Quat,
+        scale: Vec3,
+        color: [f32; 3],
+    ) {
+        self.instances.push(MeshInstance {
+            mesh,
+            position,
+            rotation,
+            scale,
+            color,
+        });
     }
 
     /// A solid box with the given half extents (uses the built-in unit cube).
@@ -118,7 +134,12 @@ impl GpuInstance {
             [v[0], v[1], v[2], 0.0]
         };
         Self {
-            model: [m(0), m(1), m(2), [i.position.x, i.position.y, i.position.z, 1.0]],
+            model: [
+                m(0),
+                m(1),
+                m(2),
+                [i.position.x, i.position.y, i.position.z, 1.0],
+            ],
             normal: [n(0), n(1), n(2)],
             color: [i.color[0], i.color[1], i.color[2], 1.0],
         }

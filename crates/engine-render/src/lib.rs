@@ -1,15 +1,15 @@
 mod camera;
 mod debug_draw;
+mod mesh;
 mod post;
 mod targets;
-mod mesh;
 
 pub use camera::OrbitCamera;
 pub use debug_draw::{DebugDraw, Line};
-pub use post::{plan_chain, ChainStep, FullscreenPass, ParamEffect, PostEffect};
-pub use targets::{RenderTargets, DEPTH_FORMAT, HDR_FORMAT};
-pub use mesh::{MeshBatch, MeshData, MeshId, MeshInstance, Vertex};
 use mesh::GpuInstance;
+pub use mesh::{MeshBatch, MeshData, MeshId, MeshInstance, Vertex};
+pub use post::{ChainStep, FullscreenPass, ParamEffect, PostEffect, plan_chain};
+pub use targets::{DEPTH_FORMAT, HDR_FORMAT, RenderTargets};
 
 use std::borrow::Cow;
 
@@ -170,11 +170,20 @@ impl Renderer {
             .get_default_config(&adapter, width.max(1), height.max(1))
             .expect("surface not supported by adapter");
         // The tonemap writes linear values and relies on an sRGB surface for the gamma curve.
-        if let Some(f) = surface.get_capabilities(&adapter).formats.iter().copied().find(|f| f.has_srgb_suffix()) {
+        if let Some(f) = surface
+            .get_capabilities(&adapter)
+            .formats
+            .iter()
+            .copied()
+            .find(|f| f.has_srgb_suffix())
+        {
             config.format = f;
         }
         if !config.format.has_srgb_suffix() {
-            log::warn!("surface format {:?} is not sRGB: output will look too dark", config.format);
+            log::warn!(
+                "surface format {:?} is not sRGB: output will look too dark",
+                config.format
+            );
         }
         surface.configure(&device, &config);
 
@@ -187,7 +196,12 @@ impl Renderer {
             include_str!("vignette.wgsl"),
             [0.35, 0.0, 0.0, 0.0],
         ))];
-        let tonemap = FullscreenPass::new(&device, "tonemap", include_str!("tonemap.wgsl"), config.format);
+        let tonemap = FullscreenPass::new(
+            &device,
+            "tonemap",
+            include_str!("tonemap.wgsl"),
+            config.format,
+        );
 
         // Debug lines: drawn into the HDR target with depth testing.
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -256,7 +270,10 @@ impl Renderer {
         let globals_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("globals"),
             layout: &globals_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: globals_buffer.as_entire_binding() }],
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: globals_buffer.as_entire_binding(),
+            }],
         });
 
         let mesh_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -351,7 +368,9 @@ impl Renderer {
     }
 
     pub fn aspect(&self) -> f32 {
-        let (w, h) = self.pending_size.unwrap_or((self.config.width, self.config.height));
+        let (w, h) = self
+            .pending_size
+            .unwrap_or((self.config.width, self.config.height));
         w as f32 / h as f32
     }
 
@@ -398,7 +417,8 @@ impl Renderer {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        self.queue.write_buffer(&vertex, 0, bytemuck::cast_slice(&data.vertices));
+        self.queue
+            .write_buffer(&vertex, 0, bytemuck::cast_slice(&data.vertices));
 
         let index = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("mesh indices"),
@@ -406,9 +426,14 @@ impl Renderer {
             usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        self.queue.write_buffer(&index, 0, bytemuck::cast_slice(&data.indices));
+        self.queue
+            .write_buffer(&index, 0, bytemuck::cast_slice(&data.indices));
 
-        self.meshes.push(GpuMesh { vertex, index, index_count: data.indices.len() as u32 });
+        self.meshes.push(GpuMesh {
+            vertex,
+            index,
+            index_count: data.indices.len() as u32,
+        });
         MeshId((self.meshes.len() - 1) as u32)
     }
 
@@ -419,7 +444,13 @@ impl Renderer {
         }
     }
 
-    pub fn render(&mut self, clear: wgpu::Color, camera: &OrbitCamera, lines: &DebugDraw, meshes: &MeshBatch) -> Frame {
+    pub fn render(
+        &mut self,
+        clear: wgpu::Color,
+        camera: &OrbitCamera,
+        lines: &DebugDraw,
+        meshes: &MeshBatch,
+    ) -> Frame {
         if let Some((w, h)) = self.pending_size.take() {
             self.config.width = w;
             self.config.height = h;
@@ -456,7 +487,8 @@ impl Renderer {
         let n = self.scratch.len();
         self.ensure_capacity(n);
         if n > 0 {
-            self.queue.write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&self.scratch));
+            self.queue
+                .write_buffer(&self.vertex_buffer, 0, bytemuck::cast_slice(&self.scratch));
         }
 
         let s = self.settings;
@@ -470,23 +502,33 @@ impl Renderer {
             sky_color: [s.sky_color[0], s.sky_color[1], s.sky_color[2], 0.0],
             ground_color: [s.ground_color[0], s.ground_color[1], s.ground_color[2], 0.0],
         };
-        self.queue.write_buffer(&self.globals_buffer, 0, bytemuck::bytes_of(&globals));
+        self.queue
+            .write_buffer(&self.globals_buffer, 0, bytemuck::bytes_of(&globals));
 
         // Instances, grouped by mesh (stable sort keeps submission order within a mesh).
         self.sorted.clear();
         self.sorted.extend_from_slice(meshes.instances());
         self.sorted.sort_by_key(|i| i.mesh);
         self.instance_scratch.clear();
-        self.instance_scratch.extend(self.sorted.iter().map(GpuInstance::from_instance));
+        self.instance_scratch
+            .extend(self.sorted.iter().map(GpuInstance::from_instance));
         self.ensure_instance_capacity(self.instance_scratch.len());
         if !self.instance_scratch.is_empty() {
-            self.queue.write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(&self.instance_scratch));
+            self.queue.write_buffer(
+                &self.instance_buffer,
+                0,
+                bytemuck::cast_slice(&self.instance_scratch),
+            );
         }
 
-        let swap_view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let swap_view = frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
         let mut encoder = self
             .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("frame"),
+            });
 
         // 1. Scene -> HDR target + depth.
         {

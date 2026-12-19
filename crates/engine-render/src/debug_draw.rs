@@ -37,7 +37,10 @@ impl DebugDraw {
     pub fn obb(&mut self, center: Vec3, axes: [Vec3; 3], half: Vec3, color: [f32; 3]) {
         let corner = |i: usize| {
             let s = |bit: usize| if i & bit != 0 { 1.0 } else { -1.0 };
-            center + axes[0] * (half.x * s(1)) + axes[1] * (half.y * s(2)) + axes[2] * (half.z * s(4))
+            center
+                + axes[0] * (half.x * s(1))
+                + axes[1] * (half.y * s(2))
+                + axes[2] * (half.z * s(4))
         };
         for i in 0..8 {
             for bit in [1, 2, 4] {
@@ -50,9 +53,21 @@ impl DebugDraw {
 
     /// Small 3-axis cross, e.g. for contact points.
     pub fn cross(&mut self, p: Vec3, size: f32, color: [f32; 3]) {
-        self.line(p - Vec3::new(size, 0.0, 0.0), p + Vec3::new(size, 0.0, 0.0), color);
-        self.line(p - Vec3::new(0.0, size, 0.0), p + Vec3::new(0.0, size, 0.0), color);
-        self.line(p - Vec3::new(0.0, 0.0, size), p + Vec3::new(0.0, 0.0, size), color);
+        self.line(
+            p - Vec3::new(size, 0.0, 0.0),
+            p + Vec3::new(size, 0.0, 0.0),
+            color,
+        );
+        self.line(
+            p - Vec3::new(0.0, size, 0.0),
+            p + Vec3::new(0.0, size, 0.0),
+            color,
+        );
+        self.line(
+            p - Vec3::new(0.0, 0.0, size),
+            p + Vec3::new(0.0, 0.0, size),
+            color,
+        );
     }
 
     /// Ground grid on the plane `y`, `half_cells` cells each way from the origin.

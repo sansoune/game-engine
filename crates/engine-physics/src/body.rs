@@ -89,7 +89,11 @@ impl Body {
     }
 
     pub fn rotational_energy(&self) -> f32 {
-        let wb = self.rotation.to_mat3().transpose().mul_vec(self.angular_velocity);
+        let wb = self
+            .rotation
+            .to_mat3()
+            .transpose()
+            .mul_vec(self.angular_velocity);
         let iw = Vec3::new(
             self.inertia_body.x * wb.x,
             self.inertia_body.y * wb.y,
@@ -120,8 +124,13 @@ impl Body {
         let q = self.rotation;
         let dq = Quat::new(w.x, w.y, w.z, 0.0) * q;
         let h = 0.5 * dt;
-        self.rotation =
-            Quat::new(q.x + h * dq.x, q.y + h * dq.y, q.z + h * dq.z, q.w + h * dq.w).normalize();
+        self.rotation = Quat::new(
+            q.x + h * dq.x,
+            q.y + h * dq.y,
+            q.z + h * dq.z,
+            q.w + h * dq.w,
+        )
+        .normalize();
     }
 
     pub fn integrate(&mut self, dt: f32, gravity: Vec3) {

@@ -5,11 +5,19 @@ const DT: f32 = 1.0 / 240.0;
 
 fn ground(w: &mut World) -> BodyHandle {
     // Top surface at y = 0.
-    w.add_body(Body::new_static_box(Vec3::new(20.0, 0.5, 20.0), Vec3::new(0.0, -0.5, 0.0), Quat::IDENTITY))
+    w.add_body(Body::new_static_box(
+        Vec3::new(20.0, 0.5, 20.0),
+        Vec3::new(0.0, -0.5, 0.0),
+        Quat::IDENTITY,
+    ))
 }
 
 fn cube(w: &mut World, y: f32) -> BodyHandle {
-    w.add_body(Body::new_box(Vec3::new(0.5, 0.5, 0.5), 10.0, Vec3::new(0.0, y, 0.0)))
+    w.add_body(Body::new_box(
+        Vec3::new(0.5, 0.5, 0.5),
+        10.0,
+        Vec3::new(0.0, y, 0.0),
+    ))
 }
 
 fn run(w: &mut World, seconds: f32) {
@@ -26,8 +34,16 @@ fn dropped_box_comes_to_rest_on_the_ground() {
     run(&mut w, 3.0);
     let b = w.body(h).unwrap();
     assert!((b.position.y - 0.5).abs() < 0.02, "y = {}", b.position.y);
-    assert!(b.linear_velocity.length() < 0.05, "v = {:?}", b.linear_velocity);
-    assert!(b.angular_velocity.length() < 0.05, "w = {:?}", b.angular_velocity);
+    assert!(
+        b.linear_velocity.length() < 0.05,
+        "v = {:?}",
+        b.linear_velocity
+    );
+    assert!(
+        b.angular_velocity.length() < 0.05,
+        "w = {:?}",
+        b.angular_velocity
+    );
 }
 
 #[test]
@@ -39,8 +55,16 @@ fn friction_stops_a_sliding_box_where_coulomb_says() {
     w.body_mut(h).unwrap().linear_velocity = Vec3::new(3.0, 0.0, 0.0);
     run(&mut w, 2.0);
     let b = w.body(h).unwrap();
-    assert!(b.linear_velocity.x.abs() < 0.01, "vx = {}", b.linear_velocity.x);
-    assert!(b.position.x > 0.85 && b.position.x < 0.98, "x = {}", b.position.x);
+    assert!(
+        b.linear_velocity.x.abs() < 0.01,
+        "vx = {}",
+        b.linear_velocity.x
+    );
+    assert!(
+        b.position.x > 0.85 && b.position.x < 0.98,
+        "x = {}",
+        b.position.x
+    );
 }
 
 #[test]
@@ -112,12 +136,25 @@ fn world_raycast_finds_the_closest_body_and_respects_layers() {
     let mut w = World::default();
     let g = ground(&mut w);
     let (hit_body, hit) = w
-        .raycast(Vec3::new(0.0, 5.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 100.0, u32::MAX)
+        .raycast(
+            Vec3::new(0.0, 5.0, 0.0),
+            Vec3::new(0.0, -1.0, 0.0),
+            100.0,
+            u32::MAX,
+        )
         .unwrap();
     assert_eq!(hit_body, g);
     assert!((hit.t - 5.0).abs() < 1e-5);
     assert!((hit.normal - Vec3::new(0.0, 1.0, 0.0)).length() < 1e-6);
-    assert!(w.raycast(Vec3::new(0.0, 5.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 100.0, 0).is_none());
+    assert!(
+        w.raycast(
+            Vec3::new(0.0, 5.0, 0.0),
+            Vec3::new(0.0, -1.0, 0.0),
+            100.0,
+            0
+        )
+        .is_none()
+    );
 }
 
 fn tumble_run() -> [u32; 7] {
@@ -130,7 +167,11 @@ fn tumble_run() -> [u32; 7] {
             Quat::IDENTITY,
         ));
     }
-    let b = w.add_body(Body::new_box(Vec3::new(0.2, 0.1, 0.1), 2.0, Vec3::new(0.5, 1.0, 0.0)));
+    let b = w.add_body(Body::new_box(
+        Vec3::new(0.2, 0.1, 0.1),
+        2.0,
+        Vec3::new(0.5, 1.0, 0.0),
+    ));
     {
         let body = w.body_mut(b).unwrap();
         body.angular_velocity = Vec3::new(1.0, 3.0, 0.5);
@@ -141,8 +182,12 @@ fn tumble_run() -> [u32; 7] {
     }
     let p = w.body(b).unwrap();
     [
-        p.position.x.to_bits(), p.position.y.to_bits(), p.position.z.to_bits(),
-        p.rotation.x.to_bits(), p.rotation.y.to_bits(), p.rotation.z.to_bits(),
+        p.position.x.to_bits(),
+        p.position.y.to_bits(),
+        p.position.z.to_bits(),
+        p.rotation.x.to_bits(),
+        p.rotation.y.to_bits(),
+        p.rotation.z.to_bits(),
         p.rotation.w.to_bits(),
     ]
 }

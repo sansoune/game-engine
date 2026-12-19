@@ -14,7 +14,11 @@ fn identity_does_not_rotate() {
 #[test]
 fn quarter_turn_about_z_maps_x_to_y() {
     let q = Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), FRAC_PI_2);
-    assert!(close(q.rotate(Vec3::new(1.0, 0.0, 0.0)), Vec3::new(0.0, 1.0, 0.0), 1e-6));
+    assert!(close(
+        q.rotate(Vec3::new(1.0, 0.0, 0.0)),
+        Vec3::new(0.0, 1.0, 0.0),
+        1e-6
+    ));
 }
 
 #[test]

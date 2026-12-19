@@ -4,7 +4,6 @@ use engine_render::{DebugDraw, MeshBatch};
 
 const BODY_HALF: Vec3 = Vec3::new(0.25, 0.15, 0.1);
 
-
 pub struct Scene {
     world: World,
     body: BodyHandle,
@@ -35,7 +34,12 @@ impl Scene {
         }
 
         let body = world.add_body(Self::spawn_body(0));
-        Self { world, body, spawns: 0, wireframe: false }
+        Self {
+            world,
+            body,
+            spawns: 0,
+            wireframe: false,
+        }
     }
 
     fn spawn_body(n: u32) -> Body {
@@ -46,12 +50,14 @@ impl Scene {
 
     pub fn step(&mut self, dt: f32) {
         self.world.step(dt);
-        let fell = self.world.body(self.body).is_some_and(|b| b.position.y < -8.0);
+        let fell = self
+            .world
+            .body(self.body)
+            .is_some_and(|b| b.position.y < -8.0);
         if fell {
             self.reset();
         }
     }
-
 
     pub fn reset(&mut self) {
         self.spawns += 1;
@@ -83,7 +89,11 @@ impl Scene {
         for c in self.world.contacts() {
             lines.cross(c.point, 0.03, [1.0, 0.2, 0.2]);
             let force = c.normal_impulse * 240.0;
-            lines.line(c.point, c.point + c.normal * (0.05 + force * 0.02), [1.0, 0.95, 0.3]);
+            lines.line(
+                c.point,
+                c.point + c.normal * (0.05 + force * 0.02),
+                [1.0, 0.95, 0.3],
+            );
         }
     }
 }

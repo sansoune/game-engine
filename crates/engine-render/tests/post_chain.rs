@@ -1,4 +1,4 @@
-use engine_render::{plan_chain, ChainStep};
+use engine_render::{ChainStep, plan_chain};
 
 #[test]
 fn no_effects_means_the_tonemap_reads_the_scene_target() {
@@ -20,9 +20,21 @@ fn enabled_effects_ping_pong_between_the_two_targets() {
     assert_eq!(
         steps,
         [
-            ChainStep { effect: 0, src: 0, dst: 1 },
-            ChainStep { effect: 2, src: 1, dst: 0 },
-            ChainStep { effect: 3, src: 0, dst: 1 },
+            ChainStep {
+                effect: 0,
+                src: 0,
+                dst: 1
+            },
+            ChainStep {
+                effect: 2,
+                src: 1,
+                dst: 0
+            },
+            ChainStep {
+                effect: 3,
+                src: 0,
+                dst: 1
+            },
         ]
     );
     assert_eq!(final_src, 1);

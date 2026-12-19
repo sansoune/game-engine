@@ -14,7 +14,11 @@ pub struct Obb {
 
 impl Obb {
     pub fn new(center: Vec3, rotation: Quat, half: Vec3) -> Self {
-        Self { center, axes: rotation.to_mat3().cols, half }
+        Self {
+            center,
+            axes: rotation.to_mat3().cols,
+            half,
+        }
     }
 
     #[inline]
@@ -39,7 +43,10 @@ pub struct Contact {
     pub depth: f32,
 }
 
-const EMPTY: Contact = Contact { point: Vec3::ZERO, depth: 0.0 };
+const EMPTY: Contact = Contact {
+    point: Vec3::ZERO,
+    depth: 0.0,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Manifold {
@@ -71,8 +78,16 @@ struct Candidate {
 
 pub fn collide_box_box(a: &Obb, b: &Obb) -> Option<Manifold> {
     let t = b.center - a.center;
-    let mut face = Candidate { overlap: f32::MAX, axis: Vec3::ZERO, feature: Feature::FaceA(0) };
-    let mut edge = Candidate { overlap: f32::MAX, axis: Vec3::ZERO, feature: Feature::Edge(0, 0) };
+    let mut face = Candidate {
+        overlap: f32::MAX,
+        axis: Vec3::ZERO,
+        feature: Feature::FaceA(0),
+    };
+    let mut edge = Candidate {
+        overlap: f32::MAX,
+        axis: Vec3::ZERO,
+        feature: Feature::Edge(0, 0),
+    };
 
     for k in 0..15 {
         let (axis, feature) = if k < 3 {
@@ -94,15 +109,35 @@ pub fn collide_box_box(a: &Obb, b: &Obb) -> Option<Manifold> {
             return None; // separating axis found
         }
 
-        let bias = if matches!(feature, Feature::FaceB(_)) { FACE_B_BIAS } else { 0.0 };
-        let slot = if matches!(feature, Feature::Edge(..)) { &mut edge } else { &mut face };
+        let bias = if matches!(feature, Feature::FaceB(_)) {
+            FACE_B_BIAS
+        } else {
+            0.0
+        };
+        let slot = if matches!(feature, Feature::Edge(..)) {
+            &mut edge
+        } else {
+            &mut face
+        };
         if overlap + bias < slot.overlap {
-            *slot = Candidate { overlap, axis, feature };
+            *slot = Candidate {
+                overlap,
+                axis,
+                feature,
+            };
         }
     }
 
-    let chosen = if edge.overlap < EDGE_REL * face.overlap - EDGE_ABS { edge } else { face };
-    let normal = if chosen.axis.dot(t) < 0.0 { -chosen.axis } else { chosen.axis };
+    let chosen = if edge.overlap < EDGE_REL * face.overlap - EDGE_ABS {
+        edge
+    } else {
+        face
+    };
+    let normal = if chosen.axis.dot(t) < 0.0 {
+        -chosen.axis
+    } else {
+        chosen.axis
+    };
 
     let (contacts, count) = match chosen.feature {
         Feature::FaceA(i) => face_contacts(a, b, i, normal),
@@ -112,7 +147,11 @@ pub fn collide_box_box(a: &Obb, b: &Obb) -> Option<Manifold> {
     if count == 0 {
         return None;
     }
-    Some(Manifold { normal, contacts, count })
+    Some(Manifold {
+        normal,
+        contacts,
+        count,
+    })
 }
 
 struct Poly {
@@ -122,7 +161,10 @@ struct Poly {
 
 impl Poly {
     fn new() -> Self {
-        Self { pts: [Vec3::ZERO; 16], len: 0 }
+        Self {
+            pts: [Vec3::ZERO; 16],
+            len: 0,
+        }
     }
     fn push(&mut self, p: Vec3) {
         if self.len < self.pts.len() {
@@ -152,7 +194,6 @@ fn clip(input: &Poly, pn: Vec3, origin: Vec3, off: f32) -> Poly {
     out
 }
 
-
 fn face_contacts(r: &Obb, inc: &Obb, ri: usize, n: Vec3) -> ([Contact; 4], usize) {
     // Incident face: the face of `inc` most facing against `n`.
     let mut jm = 0;
@@ -164,7 +205,11 @@ fn face_contacts(r: &Obb, inc: &Obb, ri: usize, n: Vec3) -> ([Contact; 4], usize
             jm = j;
         }
     }
-    let inc_n = if n.dot(inc.axes[jm]) > 0.0 { -inc.axes[jm] } else { inc.axes[jm] };
+    let inc_n = if n.dot(inc.axes[jm]) > 0.0 {
+        -inc.axes[jm]
+    } else {
+        inc.axes[jm]
+    };
     let (u, v) = ((jm + 1) % 3, (jm + 2) % 3);
     let fc = inc.center + inc_n * inc.h(jm);
     let eu = inc.axes[u] * inc.h(u);
@@ -193,7 +238,10 @@ fn face_contacts(r: &Obb, inc: &Obb, ri: usize, n: Vec3) -> ([Contact; 4], usize
     for p in poly.as_slice() {
         let s = n.dot(*p - r.center) - top; // signed separation, <= 0 = penetrating
         if s <= 0.0 {
-            cands[cnt] = Contact { point: *p - n * (s * 0.5), depth: -s };
+            cands[cnt] = Contact {
+                point: *p - n * (s * 0.5),
+                depth: -s,
+            };
             cnt += 1;
         }
     }
@@ -268,7 +316,14 @@ fn support_edge_point(o: &Obb, edge_axis: usize, dir: Vec3) -> Vec3 {
     p
 }
 
-fn edge_contact(a: &Obb, b: &Obb, i: usize, j: usize, n: Vec3, depth: f32) -> ([Contact; 4], usize) {
+fn edge_contact(
+    a: &Obb,
+    b: &Obb,
+    i: usize,
+    j: usize,
+    n: Vec3,
+    depth: f32,
+) -> ([Contact; 4], usize) {
     let pa = support_edge_point(a, i, n);
     let pb = support_edge_point(b, j, -n);
     let (da, db) = (a.axes[i], b.axes[j]);
@@ -289,7 +344,10 @@ fn edge_contact(a: &Obb, b: &Obb, i: usize, j: usize, n: Vec3, depth: f32) -> ([
     let ca = pa + da * s;
     let cb = pb + db * t;
     let mut out = [EMPTY; 4];
-    out[0] = Contact { point: (ca + cb) * 0.5, depth };
+    out[0] = Contact {
+        point: (ca + cb) * 0.5,
+        depth,
+    };
     (out, 1)
 }
 

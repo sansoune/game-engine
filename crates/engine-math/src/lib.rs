@@ -1,7 +1,7 @@
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
 mod mat3;
-mod quat;
 mod mat4;
+mod quat;
 pub use mat3::Mat3;
 pub use mat4::Mat4;
 pub use quat::Quat;
@@ -47,7 +47,11 @@ macro_rules! vec3_type {
             #[inline]
             pub fn normalize_or_zero(self) -> Self {
                 let l = self.length();
-                if l > 0.0 { self * (1.0 / l) } else { Self::ZERO }
+                if l > 0.0 {
+                    self * (1.0 / l)
+                } else {
+                    Self::ZERO
+                }
             }
         }
 
@@ -132,7 +136,11 @@ impl WorldPos {
         let (cy, ly) = split_axis(p.y);
         let (cz, lz) = split_axis(p.z);
         Self {
-            cell: CellCoord { x: cx, y: cy, z: cz },
+            cell: CellCoord {
+                x: cx,
+                y: cy,
+                z: cz,
+            },
             local: Vec3::new(lx, ly, lz),
         }
     }

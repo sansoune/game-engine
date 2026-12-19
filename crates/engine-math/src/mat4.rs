@@ -56,7 +56,9 @@ impl Mul for Mat4 {
         Self {
             cols: std::array::from_fn(|j| {
                 let v = o.cols[j];
-                std::array::from_fn(|r| c[0][r] * v[0] + c[1][r] * v[1] + c[2][r] * v[2] + c[3][r] * v[3])
+                std::array::from_fn(|r| {
+                    c[0][r] * v[0] + c[1][r] * v[1] + c[2][r] * v[2] + c[3][r] * v[3]
+                })
             }),
         }
     }

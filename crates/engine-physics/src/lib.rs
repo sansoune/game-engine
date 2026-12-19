@@ -3,5 +3,5 @@ mod collision;
 mod world;
 
 pub use body::{Body, Shape};
-pub use collision::{collide_box_box, Contact, Manifold, Obb, RayHit};
+pub use collision::{Contact, Manifold, Obb, RayHit, collide_box_box};
 pub use world::{BodyHandle, ContactEvent, ContactEventKind, ContactInfo, World, WorldConfig};

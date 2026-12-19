@@ -27,7 +27,9 @@ fn cuboid_vertices_lie_on_the_box_surface_with_unit_normals() {
         let on_face = (p.x * n.x + p.y * n.y + p.z * n.z).abs();
         let h = half.x * n.x.abs() + half.y * n.y.abs() + half.z * n.z.abs();
         assert!((on_face - h).abs() < 1e-6);
-        assert!(p.x.abs() <= half.x + 1e-6 && p.y.abs() <= half.y + 1e-6 && p.z.abs() <= half.z + 1e-6);
+        assert!(
+            p.x.abs() <= half.x + 1e-6 && p.y.abs() <= half.y + 1e-6 && p.z.abs() <= half.z + 1e-6
+        );
     }
 }
 
@@ -35,16 +37,28 @@ fn cuboid_vertices_lie_on_the_box_surface_with_unit_normals() {
 fn every_triangle_is_counter_clockwise_seen_from_outside() {
     let m = MeshData::cuboid(Vec3::new(0.5, 1.0, 1.5));
     for t in m.indices.chunks(3) {
-        let (a, b, c) = (pos(&m.vertices[t[0] as usize]), pos(&m.vertices[t[1] as usize]), pos(&m.vertices[t[2] as usize]));
+        let (a, b, c) = (
+            pos(&m.vertices[t[0] as usize]),
+            pos(&m.vertices[t[1] as usize]),
+            pos(&m.vertices[t[2] as usize]),
+        );
         let face_normal = (b - a).cross(c - a);
-        assert!(face_normal.dot(nrm(&m.vertices[t[0] as usize])) > 0.0, "inward-facing triangle");
+        assert!(
+            face_normal.dot(nrm(&m.vertices[t[0] as usize])) > 0.0,
+            "inward-facing triangle"
+        );
     }
 }
 
 #[test]
 fn batch_cuboid_uses_the_builtin_cube_scaled_by_twice_the_half_extents() {
     let mut b = MeshBatch::default();
-    b.cuboid(Vec3::new(1.0, 2.0, 3.0), Quat::IDENTITY, Vec3::new(0.5, 1.0, 2.0), [1.0, 0.0, 0.0]);
+    b.cuboid(
+        Vec3::new(1.0, 2.0, 3.0),
+        Quat::IDENTITY,
+        Vec3::new(0.5, 1.0, 2.0),
+        [1.0, 0.0, 0.0],
+    );
     assert_eq!(b.len(), 1);
     let i = b.instances()[0];
     assert_eq!(i.mesh, MeshId::CUBE);

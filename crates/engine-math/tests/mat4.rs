@@ -9,14 +9,22 @@ fn ndc(vp: &Mat4, p: Vec3) -> (f32, f32, f32, f32) {
 
 #[test]
 fn identity_is_neutral() {
-    let m = Mat4::look_at_rh(Vec3::new(1.0, 2.0, 3.0), Vec3::ZERO, Vec3::new(0.0, 1.0, 0.0));
+    let m = Mat4::look_at_rh(
+        Vec3::new(1.0, 2.0, 3.0),
+        Vec3::ZERO,
+        Vec3::new(0.0, 1.0, 0.0),
+    );
     assert_eq!(m * Mat4::IDENTITY, m);
     assert_eq!(Mat4::IDENTITY * m, m);
 }
 
 #[test]
 fn look_at_target_lands_in_screen_center() {
-    let view = Mat4::look_at_rh(Vec3::new(0.0, 2.0, 5.0), Vec3::ZERO, Vec3::new(0.0, 1.0, 0.0));
+    let view = Mat4::look_at_rh(
+        Vec3::new(0.0, 2.0, 5.0),
+        Vec3::ZERO,
+        Vec3::new(0.0, 1.0, 0.0),
+    );
     let vp = Mat4::perspective_rh(FOV, 16.0 / 9.0, 0.1, 100.0) * view;
     let (x, y, z, w) = ndc(&vp, Vec3::ZERO);
     assert!(w > 0.0);
@@ -35,7 +43,11 @@ fn near_and_far_planes_map_to_0_and_1() {
 
 #[test]
 fn world_right_is_screen_right() {
-    let view = Mat4::look_at_rh(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.0, 1.0, 0.0));
+    let view = Mat4::look_at_rh(
+        Vec3::ZERO,
+        Vec3::new(0.0, 0.0, -1.0),
+        Vec3::new(0.0, 1.0, 0.0),
+    );
     let vp = Mat4::perspective_rh(FOV, 1.0, 0.1, 100.0) * view;
     let (x, _, _, _) = ndc(&vp, Vec3::new(1.0, 0.0, -2.0));
     assert!(x > 0.0);
