@@ -449,6 +449,9 @@ dependencies = [
 [[package]]
 name = "engine-scene"
 version = "0.1.0"
+dependencies = [
+ "engine-math",
+]
 
 [[package]]
 name = "entry"

@@ -1,4 +1,8 @@
+mod transform;
+
 use std::collections::BTreeMap;
+
+pub use transform::Transform;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct EntityId(u64);
