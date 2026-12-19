@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use engine_core::{FixedStepLoop, PHYSICS_HZ};
 use engine_math::Vec3;
-use engine_render::{DebugDraw, Frame, OrbitCamera, Renderer};
+use engine_render::{DebugDraw, Frame, MeshBatch, OrbitCamera, Renderer};
 use scene::Scene;
 use winit::{
     application::ApplicationHandler,
@@ -33,6 +33,7 @@ struct App {
     frames: u32,
     paused: bool,
     step_once: bool,
+    meshes: MeshBatch,
 }
 
 impl App {
@@ -50,6 +51,7 @@ impl App {
             frames: 0,
             paused: false,
             step_once: false,
+            meshes: MeshBatch::default(),
         }
     }
 }
@@ -126,6 +128,7 @@ impl ApplicationHandler for App {
                     PhysicalKey::Code(KeyCode::KeyV) => {
                         gfx.renderer.toggle_effect("vignette");
                     }
+                    PhysicalKey::Code(KeyCode::KeyG) => self.scene.wireframe = !self.scene.wireframe,
                     PhysicalKey::Code(KeyCode::KeyA) => {
                         gfx.renderer.settings.exposure *= 1.25
                     }
@@ -152,9 +155,9 @@ impl ApplicationHandler for App {
                 }
 
                 self.draw.clear();
-                self.scene.draw(&mut self.draw);
+                self.meshes.clear();
+                self.scene.draw(&mut self.draw, &mut self.meshes);
 
-                let vp = self.camera.view_proj(gfx.renderer.aspect());
                 let clear = wgpu::Color {
                     r: 0.02,
                     g: 0.03,
@@ -162,7 +165,7 @@ impl ApplicationHandler for App {
                     a: 1.0,
                 };
 
-                if gfx.renderer.render(clear, &vp, &self.draw) == Frame::SurfaceLost {
+                if gfx.renderer.render(clear, &self.camera, &self.draw, &self.meshes) == Frame::SurfaceLost {
                     let surface = gfx
                         .instance
                         .create_surface(gfx.window.clone())

@@ -1,6 +1,6 @@
 use engine_math::{Quat, Vec3};
 use engine_physics::{Body, BodyHandle, Shape, World, WorldConfig};
-use engine_render::DebugDraw;
+use engine_render::{DebugDraw, MeshBatch};
 
 const BODY_HALF: Vec3 = Vec3::new(0.25, 0.15, 0.1);
 
@@ -9,6 +9,7 @@ pub struct Scene {
     world: World,
     body: BodyHandle,
     spawns: u32,
+    pub wireframe: bool,
 }
 
 impl Scene {
@@ -34,7 +35,7 @@ impl Scene {
         }
 
         let body = world.add_body(Self::spawn_body(0));
-        Self { world, body, spawns: 0 }
+        Self { world, body, spawns: 0, wireframe: false }
     }
 
     fn spawn_body(n: u32) -> Body {
@@ -59,21 +60,30 @@ impl Scene {
         }
     }
 
-    pub fn draw(&self, d: &mut DebugDraw) {
-        d.grid(10, 1.0, 0.0, [0.16, 0.18, 0.24]);
-        d.axes(Vec3::ZERO, 1.0);
+    pub fn draw(&self, lines: &mut DebugDraw, meshes: &mut MeshBatch) {
+        lines.grid(10, 1.0, 0.0, [0.16, 0.18, 0.24]);
+        lines.axes(Vec3::ZERO, 1.0);
 
         for (_, b) in self.world.bodies() {
-            let color = if b.is_static() { [0.55, 0.62, 0.8] } else { [1.0, 0.6, 0.2] };
             let Shape::Box { half_extents } = b.shape;
-            d.obb(b.position, b.rotation.to_mat3().cols, half_extents, color);
+            // The floor is the only static body below y = 0.
+            let (albedo, wire) = if !b.is_static() {
+                ([0.90, 0.35, 0.08], [1.0, 0.6, 0.2])
+            } else if b.position.y < 0.0 {
+                ([0.16, 0.18, 0.20], [0.3, 0.35, 0.45])
+            } else {
+                ([0.30, 0.34, 0.42], [0.55, 0.62, 0.8])
+            };
+            meshes.cuboid(b.position, b.rotation, half_extents, albedo);
+            if self.wireframe {
+                lines.obb(b.position, b.rotation.to_mat3().cols, half_extents, wire);
+            }
         }
 
         for c in self.world.contacts() {
-            d.cross(c.point, 0.03, [1.0, 0.2, 0.2]);
-            // Normal arrow: length proportional to the force this contact carries.
+            lines.cross(c.point, 0.03, [1.0, 0.2, 0.2]);
             let force = c.normal_impulse * 240.0;
-            d.line(c.point, c.point + c.normal * (0.05 + force * 0.02), [1.0, 0.95, 0.3]);
+            lines.line(c.point, c.point + c.normal * (0.05 + force * 0.02), [1.0, 0.95, 0.3]);
         }
     }
 }
