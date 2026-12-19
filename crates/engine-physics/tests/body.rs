@@ -24,7 +24,7 @@ fn free_fall_matches_semi_implicit_closed_form() {
 
 #[test]
 fn static_body_never_moves() {
-    let mut b = Body::new_static(Vec3::new(1.0, 2.0, 3.0), Quat::IDENTITY);
+    let mut b = Body::new_static_box(Vec3::new(1.0, 1.0, 1.0) ,Vec3::new(1.0, 2.0, 3.0), Quat::IDENTITY);
     for _ in 0..1000 {
         b.integrate(DT, G);
     }

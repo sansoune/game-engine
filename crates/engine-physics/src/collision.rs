@@ -292,3 +292,47 @@ fn edge_contact(a: &Obb, b: &Obb, i: usize, j: usize, n: Vec3, depth: f32) -> ([
     out[0] = Contact { point: (ca + cb) * 0.5, depth };
     (out, 1)
 }
+
+#[derive(Clone, Copy, Debug)]
+pub struct RayHit {
+    pub t: f32,
+    pub normal: Vec3,
+}
+
+impl Obb {
+    /// Ray `origin + t * dir` against the box, for `t` in `[0, max_t]` (slab method in box space).
+    pub fn raycast(&self, origin: Vec3, dir: Vec3, max_t: f32) -> Option<RayHit> {
+        let rel = origin - self.center;
+        let (mut tmin, mut tmax) = (0.0_f32, max_t);
+        let mut normal = Vec3::ZERO;
+
+        for i in 0..3 {
+            let o = self.axes[i].dot(rel);
+            let d = self.axes[i].dot(dir);
+            let h = self.h(i);
+
+            if d.abs() < 1e-8 {
+                if o.abs() > h {
+                    return None; // parallel to this slab and outside it
+                }
+                continue;
+            }
+            let inv = 1.0 / d;
+            let (mut t1, mut t2) = ((-h - o) * inv, (h - o) * inv);
+            let mut sign = -1.0; // d > 0: entering through the -axis face
+            if t1 > t2 {
+                std::mem::swap(&mut t1, &mut t2);
+                sign = 1.0;
+            }
+            if t1 > tmin {
+                tmin = t1;
+                normal = self.axes[i] * sign;
+            }
+            tmax = tmax.min(t2);
+            if tmin > tmax {
+                return None;
+            }
+        }
+        Some(RayHit { t: tmin, normal })
+    }
+}
