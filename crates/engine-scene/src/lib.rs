@@ -183,10 +183,10 @@ impl Scene {
 
         let hierarchy = self.hierarchy.get(&id).unwrap();
 
-        if let Some(parent) = hierarchy.parent {
-            if !self.hierarchy.contains_key(&parent) {
-                return Err(SceneError::InvalidEntity);
-            }
+        if let Some(parent) = hierarchy.parent
+            && !self.hierarchy.contains_key(&parent)
+        {
+            return Err(SceneError::InvalidEntity);
         }
 
         for child in &hierarchy.children {
