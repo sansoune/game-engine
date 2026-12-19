@@ -29,8 +29,9 @@ use engine_scene::Scene;
         let mut scene = Scene::new();
 
         let handle = scene.create_entity().unwrap();
+        let id = scene.entity_id(handle).unwrap();
 
-        assert!(scene.destroy_entity(handle));
+        assert!(scene.destroy_entity(id).is_ok());
         assert!(!scene.contains(handle));
         assert_eq!(scene.entity_id(handle), None);
     }
@@ -42,7 +43,7 @@ use engine_scene::Scene;
         let first = scene.create_entity().unwrap();
         let first_id = scene.entity_id(first).unwrap();
 
-        assert!(scene.destroy_entity(first));
+        assert!(scene.destroy_entity(first_id).is_ok());
 
         let second = scene.create_entity().unwrap();
         let second_id = scene.entity_id(second).unwrap();
@@ -67,9 +68,10 @@ use engine_scene::Scene;
         let mut scene = Scene::new();
 
         let handle = scene.create_entity().unwrap();
+        let id = scene.entity_id(handle).unwrap();
 
-        assert!(scene.destroy_entity(handle));
-        assert!(!scene.destroy_entity(handle));
+        assert!(scene.destroy_entity(id).is_ok());
+        assert!(scene.destroy_entity(id).is_err());
 
         assert!(scene.is_empty());
     }
@@ -82,7 +84,7 @@ use engine_scene::Scene;
         let b = scene.create_entity().unwrap();
         let c = scene.create_entity().unwrap();
 
-        scene.destroy_entity(b);
+        scene.destroy_entity(scene.entity_id(b).unwrap()).unwrap();
 
         let entities: Vec<_> = scene.entities().collect();
 
