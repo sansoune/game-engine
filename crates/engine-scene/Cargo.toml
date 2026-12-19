@@ -1,0 +1,6 @@
+[package]
+name = "engine-scene"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
