@@ -123,6 +123,15 @@ impl ApplicationHandler for App {
                     PhysicalKey::Code(KeyCode::Space) => self.paused = !self.paused,
                     PhysicalKey::Code(KeyCode::KeyN) => self.step_once = true,
                     PhysicalKey::Code(KeyCode::KeyR) => self.scene.reset(),
+                    PhysicalKey::Code(KeyCode::KeyV) => {
+                        gfx.renderer.toggle_effect("vignette");
+                    }
+                    PhysicalKey::Code(KeyCode::KeyA) => {
+                        gfx.renderer.settings.exposure *= 1.25
+                    }
+                    PhysicalKey::Code(KeyCode::KeyB) => {
+                        gfx.renderer.settings.exposure /= 1.25
+                    }
                     _ => {}
                 }
             }
