@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "▶ Running pre-push checks (mirroring CI)..."
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+cd "$ROOT_DIR"
+
+echo "  • Pre-push: Running workspace verification"
+"$ROOT_DIR/scripts/verify.sh"
+
+echo "✔ pre-push checks passed"
