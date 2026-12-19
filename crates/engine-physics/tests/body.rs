@@ -24,7 +24,11 @@ fn free_fall_matches_semi_implicit_closed_form() {
 
 #[test]
 fn static_body_never_moves() {
-    let mut b = Body::new_static_box(Vec3::new(1.0, 1.0, 1.0) ,Vec3::new(1.0, 2.0, 3.0), Quat::IDENTITY);
+    let mut b = Body::new_static_box(
+        Vec3::new(1.0, 1.0, 1.0),
+        Vec3::new(1.0, 2.0, 3.0),
+        Quat::IDENTITY,
+    );
     for _ in 0..1000 {
         b.integrate(DT, G);
     }
@@ -81,8 +85,12 @@ fn identical_runs_are_bit_identical() {
             b.integrate(DT, G);
         }
         [
-            b.position.x.to_bits(), b.position.y.to_bits(), b.position.z.to_bits(),
-            b.rotation.x.to_bits(), b.rotation.y.to_bits(), b.rotation.z.to_bits(),
+            b.position.x.to_bits(),
+            b.position.y.to_bits(),
+            b.position.z.to_bits(),
+            b.rotation.x.to_bits(),
+            b.rotation.y.to_bits(),
+            b.rotation.z.to_bits(),
             b.rotation.w.to_bits(),
         ]
     }

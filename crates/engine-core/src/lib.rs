@@ -21,7 +21,13 @@ pub struct FixedStepLoop {
 
 impl FixedStepLoop {
     pub fn new(hz: u32) -> Self {
-        Self { hz: hz as u64, acc: 0, max_frame_ns: 250_000_000, max_steps: 24, tick: 0 }
+        Self {
+            hz: hz as u64,
+            acc: 0,
+            max_frame_ns: 250_000_000,
+            max_steps: 24,
+            tick: 0,
+        }
     }
 
     pub fn advance(&mut self, frame: Duration) -> Advance {
@@ -39,7 +45,11 @@ impl FixedStepLoop {
         }
 
         self.tick += steps as u64;
-        Advance { steps, alpha: (self.acc as f64 / NS_PER_SEC as f64) as f32, dropped }
+        Advance {
+            steps,
+            alpha: (self.acc as f64 / NS_PER_SEC as f64) as f32,
+            dropped,
+        }
     }
 
     pub fn tick(&self) -> u64 {

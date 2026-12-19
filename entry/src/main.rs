@@ -128,13 +128,11 @@ impl ApplicationHandler for App {
                     PhysicalKey::Code(KeyCode::KeyV) => {
                         gfx.renderer.toggle_effect("vignette");
                     }
-                    PhysicalKey::Code(KeyCode::KeyG) => self.scene.wireframe = !self.scene.wireframe,
-                    PhysicalKey::Code(KeyCode::KeyA) => {
-                        gfx.renderer.settings.exposure *= 1.25
+                    PhysicalKey::Code(KeyCode::KeyG) => {
+                        self.scene.wireframe = !self.scene.wireframe
                     }
-                    PhysicalKey::Code(KeyCode::KeyB) => {
-                        gfx.renderer.settings.exposure /= 1.25
-                    }
+                    PhysicalKey::Code(KeyCode::KeyA) => gfx.renderer.settings.exposure *= 1.25,
+                    PhysicalKey::Code(KeyCode::KeyB) => gfx.renderer.settings.exposure /= 1.25,
                     _ => {}
                 }
             }
@@ -165,7 +163,11 @@ impl ApplicationHandler for App {
                     a: 1.0,
                 };
 
-                if gfx.renderer.render(clear, &self.camera, &self.draw, &self.meshes) == Frame::SurfaceLost {
+                if gfx
+                    .renderer
+                    .render(clear, &self.camera, &self.draw, &self.meshes)
+                    == Frame::SurfaceLost
+                {
                     let surface = gfx
                         .instance
                         .create_surface(gfx.window.clone())

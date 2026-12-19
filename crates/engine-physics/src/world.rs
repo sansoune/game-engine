@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
+use crate::{Body, RayHit, collide_box_box};
 use engine_math::{Mat3, Vec3};
-use crate::{collide_box_box, Body, RayHit};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BodyHandle {
@@ -15,7 +15,10 @@ impl BodyHandle {
     }
 
     pub fn from_bits(bits: u64) -> Self {
-        Self { index: bits as u32, generation: (bits >> 32) as u32 }
+        Self {
+            index: bits as u32,
+            generation: (bits >> 32) as u32,
+        }
     }
 }
 
@@ -43,7 +46,6 @@ impl Default for WorldConfig {
         }
     }
 }
-
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContactEventKind {
@@ -116,16 +118,26 @@ struct Solver {
 
 impl Solver {
     fn new(slots: &[Slot]) -> Self {
-        let mut s = Self { vel: Vec::new(), inv_m: Vec::new(), iinv: Vec::new() };
+        let mut s = Self {
+            vel: Vec::new(),
+            inv_m: Vec::new(),
+            iinv: Vec::new(),
+        };
         for slot in slots {
             match slot.body.as_ref() {
                 Some(b) => {
-                    s.vel.push(Vel { v: b.linear_velocity, w: b.angular_velocity });
+                    s.vel.push(Vel {
+                        v: b.linear_velocity,
+                        w: b.angular_velocity,
+                    });
                     s.inv_m.push(b.inv_mass);
                     s.iinv.push(b.inv_inertia_world());
                 }
                 None => {
-                    s.vel.push(Vel { v: Vec3::ZERO, w: Vec3::ZERO });
+                    s.vel.push(Vel {
+                        v: Vec3::ZERO,
+                        w: Vec3::ZERO,
+                    });
                     s.inv_m.push(0.0);
                     s.iinv.push(Mat3::diagonal(Vec3::ZERO));
                 }
@@ -206,10 +218,19 @@ impl World {
         if let Some(index) = self.free.pop() {
             let slot = &mut self.slots[index as usize];
             slot.body = Some(body);
-            BodyHandle { index, generation: slot.generation }
+            BodyHandle {
+                index,
+                generation: slot.generation,
+            }
         } else {
-            self.slots.push(Slot { generation: 0, body: Some(body) });
-            BodyHandle { index: (self.slots.len() - 1) as u32, generation: 0 }
+            self.slots.push(Slot {
+                generation: 0,
+                body: Some(body),
+            });
+            BodyHandle {
+                index: (self.slots.len() - 1) as u32,
+                generation: 0,
+            }
         }
     }
 
@@ -227,24 +248,41 @@ impl World {
 
     pub fn body(&self, h: BodyHandle) -> Option<&Body> {
         let slot = self.slots.get(h.index as usize)?;
-        if slot.generation == h.generation { slot.body.as_ref() } else { None }
+        if slot.generation == h.generation {
+            slot.body.as_ref()
+        } else {
+            None
+        }
     }
 
     pub fn body_mut(&mut self, h: BodyHandle) -> Option<&mut Body> {
         let slot = self.slots.get_mut(h.index as usize)?;
-        if slot.generation == h.generation { slot.body.as_mut() } else { None }
+        if slot.generation == h.generation {
+            slot.body.as_mut()
+        } else {
+            None
+        }
     }
 
     pub fn bodies(&self) -> impl Iterator<Item = (BodyHandle, &Body)> + '_ {
         self.slots.iter().enumerate().filter_map(|(i, s)| {
-            s.body
-                .as_ref()
-                .map(|b| (BodyHandle { index: i as u32, generation: s.generation }, b))
+            s.body.as_ref().map(|b| {
+                (
+                    BodyHandle {
+                        index: i as u32,
+                        generation: s.generation,
+                    },
+                    b,
+                )
+            })
         })
     }
 
     fn handle_at(&self, i: usize) -> BodyHandle {
-        BodyHandle { index: i as u32, generation: self.slots[i].generation }
+        BodyHandle {
+            index: i as u32,
+            generation: self.slots[i].generation,
+        }
     }
 
     // ----------------------------------------------------------- queries
@@ -304,7 +342,8 @@ impl World {
             c.mass_t2 = inv_or_zero(solver.k_along(c, t2));
 
             let vn0 = solver.relative_velocity(c).dot(n);
-            let mut bias = (cfg.baumgarte / dt * (c.depth - cfg.slop).max(0.0)).min(cfg.max_push_speed);
+            let mut bias =
+                (cfg.baumgarte / dt * (c.depth - cfg.slop).max(0.0)).min(cfg.max_push_speed);
             if vn0 < -cfg.restitution_threshold {
                 bias = bias.max(-c.restitution * vn0);
             }
@@ -375,12 +414,20 @@ impl World {
         self.events.clear();
         for k in new_cache.keys() {
             if !self.cache.contains_key(k) {
-                self.events.push(ContactEvent { a: k.0, b: k.1, kind: ContactEventKind::Begin });
+                self.events.push(ContactEvent {
+                    a: k.0,
+                    b: k.1,
+                    kind: ContactEventKind::Begin,
+                });
             }
         }
         for k in self.cache.keys() {
             if !new_cache.contains_key(k) {
-                self.events.push(ContactEvent { a: k.0, b: k.1, kind: ContactEventKind::End });
+                self.events.push(ContactEvent {
+                    a: k.0,
+                    b: k.1,
+                    kind: ContactEventKind::End,
+                });
             }
         }
         self.cache = new_cache;
@@ -390,13 +437,19 @@ impl World {
     fn build_constraints(&self, cfg: &WorldConfig) -> Vec<Constraint> {
         let mut out = Vec::new();
         for i in 0..self.slots.len() {
-            let Some(bi) = self.slots[i].body.as_ref() else { continue };
+            let Some(bi) = self.slots[i].body.as_ref() else {
+                continue;
+            };
             for j in (i + 1)..self.slots.len() {
-                let Some(bj) = self.slots[j].body.as_ref() else { continue };
+                let Some(bj) = self.slots[j].body.as_ref() else {
+                    continue;
+                };
                 if (bi.is_static() && bj.is_static()) || !bi.collides_with(bj) {
                     continue;
                 }
-                let Some(m) = collide_box_box(&bi.obb(), &bj.obb()) else { continue };
+                let Some(m) = collide_box_box(&bi.obb(), &bj.obb()) else {
+                    continue;
+                };
 
                 let (ha, hb) = (self.handle_at(i), self.handle_at(j));
                 let cached = self.cache.get(&(ha, hb));

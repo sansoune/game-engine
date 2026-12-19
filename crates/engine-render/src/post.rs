@@ -42,7 +42,10 @@ impl FullscreenPass {
                         multisampled: false,
                     },
                 ),
-                entry(1, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+                entry(
+                    1,
+                    wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                ),
                 entry(
                     2,
                     wgpu::BindingType::Buffer {
@@ -96,7 +99,12 @@ impl FullscreenPass {
             mapped_at_creation: false,
         });
 
-        Self { pipeline, layout, sampler, uniform }
+        Self {
+            pipeline,
+            layout,
+            sampler,
+            uniform,
+        }
     }
 
     pub fn draw(
@@ -114,9 +122,18 @@ impl FullscreenPass {
             label: Some("post"),
             layout: &self.layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(input) },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler) },
-                wgpu::BindGroupEntry { binding: 2, resource: self.uniform.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(input),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: self.uniform.as_entire_binding(),
+                },
             ],
         });
 
@@ -209,7 +226,8 @@ impl PostEffect for ParamEffect {
         input: &wgpu::TextureView,
         output: &wgpu::TextureView,
     ) {
-        self.pass.draw(device, queue, encoder, input, output, self.params);
+        self.pass
+            .draw(device, queue, encoder, input, output, self.params);
     }
 }
 

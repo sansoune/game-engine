@@ -19,7 +19,10 @@ fn box_edges_have_the_right_lengths() {
     let mut lens: Vec<f32> = d.lines().iter().map(|l| (l.b - l.a).length()).collect();
     lens.sort_by(|a, b| a.partial_cmp(b).unwrap());
     // 4 edges of 2, 4 of 4, 4 of 6.
-    assert_eq!(lens, [2.0, 2.0, 2.0, 2.0, 4.0, 4.0, 4.0, 4.0, 6.0, 6.0, 6.0, 6.0]);
+    assert_eq!(
+        lens,
+        [2.0, 2.0, 2.0, 2.0, 4.0, 4.0, 4.0, 4.0, 6.0, 6.0, 6.0, 6.0]
+    );
 }
 
 #[test]

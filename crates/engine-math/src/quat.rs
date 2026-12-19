@@ -58,7 +58,6 @@ impl Quat {
             Vec3::new(2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy)),
         )
     }
-
 }
 
 impl Mul for Quat {

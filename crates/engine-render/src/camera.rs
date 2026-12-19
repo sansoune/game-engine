@@ -13,7 +13,15 @@ pub struct OrbitCamera {
 
 impl OrbitCamera {
     pub fn new(target: Vec3, distance: f32) -> Self {
-        Self { target, distance, yaw: 0.6, pitch: 0.45, fov_y: 60.0_f32.to_radians(), near: 0.05, far: 500.0 }
+        Self {
+            target,
+            distance,
+            yaw: 0.6,
+            pitch: 0.45,
+            fov_y: 60.0_f32.to_radians(),
+            near: 0.05,
+            far: 500.0,
+        }
     }
     pub fn rotate(&mut self, dx: f32, dy: f32) {
         self.yaw -= dx * 0.005;

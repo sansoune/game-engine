@@ -15,7 +15,11 @@ fn attachment(
 ) -> Attachment {
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(label),
-        size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
         mip_level_count: 1,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
@@ -25,7 +29,10 @@ fn attachment(
         texture_binding_view_dimension: None,
     });
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-    Attachment { _texture: texture, view }
+    Attachment {
+        _texture: texture,
+        view,
+    }
 }
 
 /// Window-sized offscreen targets: two HDR colour buffers (ping-pong) and depth.
