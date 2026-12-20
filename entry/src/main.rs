@@ -70,7 +70,11 @@ impl ApplicationHandler for App {
         }
         let window = Arc::new(
             event_loop
-                .create_window(Window::default_attributes().with_title("pod").with_window_icon(load_window_icon()))
+                .create_window(
+                    Window::default_attributes()
+                        .with_title("pod")
+                        .with_window_icon(load_window_icon()),
+                )
                 .expect("failed to create window"),
         );
 
