@@ -1,8 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use engine_math::Mat4;
 
+use crate::components::ErasedStorage;
 use crate::{EntityHandle, EntityId, SceneError, Transform};
+use std::any::TypeId;
 
 struct Node {
     id: EntityId,
@@ -24,6 +26,7 @@ pub struct Scene {
     ids: BTreeMap<EntityId, EntityHandle>,
     roots: Vec<EntityHandle>,
     next_entity_id: u64,
+    pub(crate) storages: HashMap<TypeId, Box<dyn ErasedStorage>>,
 }
 
 impl Default for Scene {
@@ -40,6 +43,7 @@ impl Scene {
             ids: BTreeMap::new(),
             roots: Vec::new(),
             next_entity_id: 1,
+            storages: HashMap::new(),
         }
     }
 
@@ -220,6 +224,9 @@ impl Scene {
             if let Some(next) = slot.generation.checked_add(1) {
                 slot.generation = next;
                 self.free.push(current.index() as u32);
+            }
+            for storage in self.storages.values_mut() {
+                storage.remove_entity(current);
             }
             self.ids.remove(&node.id);
             destroyed.push(node.id);
