@@ -56,6 +56,13 @@ impl App {
     }
 }
 
+fn load_window_icon() -> Option<winit::window::Icon> {
+    let icon_data = include_bytes!("../../assets/pod_icon_3.png");
+    let image = image::load_from_memory(icon_data).ok()?.into_rgba8();
+    let (width, height) = image.dimensions();
+    winit::window::Icon::from_rgba(image.into_raw(), width, height).ok()
+}
+
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.gfx.is_some() {
@@ -63,7 +70,7 @@ impl ApplicationHandler for App {
         }
         let window = Arc::new(
             event_loop
-                .create_window(Window::default_attributes().with_title("engine"))
+                .create_window(Window::default_attributes().with_title("pod").with_window_icon(load_window_icon()))
                 .expect("failed to create window"),
         );
 
