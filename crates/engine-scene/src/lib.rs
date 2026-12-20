@@ -1,6 +1,8 @@
 mod transform;
+mod error;
 
 pub use transform::Transform;
+pub use error::SceneError;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,14 +15,7 @@ impl EntityId {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum SceneError {
-    EntityIdExhausted,
-    EntityCapacityExceeded,
-    InvalidEntity,
-    SelfParenting,
-    HierarchyCycle,
-}
+
 
 #[derive(Default)]
 struct Hierarchy {
