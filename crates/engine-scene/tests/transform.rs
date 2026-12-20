@@ -96,3 +96,27 @@ fn translation_is_not_affected_by_rotation_or_scale() {
         Vec3::new(5.0, 6.0, 7.0),
     );
 }
+
+#[test]
+fn validity_requires_finite_values_and_positive_scale() {
+    assert!(Transform::IDENTITY.is_valid());
+
+    let with_scale = |x, y, z| Transform::new(Vec3::ZERO, Quat::IDENTITY, Vec3::new(x, y, z));
+    assert!(!with_scale(0.0, 1.0, 1.0).is_valid());
+    assert!(!with_scale(1.0, -1.0, 1.0).is_valid());
+    assert!(!with_scale(1.0, 1.0, f32::INFINITY).is_valid());
+
+    let nan_translation = Transform::new(
+        Vec3::new(f32::NAN, 0.0, 0.0),
+        Quat::IDENTITY,
+        Vec3::new(1.0, 1.0, 1.0),
+    );
+    assert!(!nan_translation.is_valid());
+
+    let nan_rotation = Transform::new(
+        Vec3::ZERO,
+        Quat::new(0.0, 0.0, f32::NAN, 1.0),
+        Vec3::new(1.0, 1.0, 1.0),
+    );
+    assert!(!nan_rotation.is_valid());
+}

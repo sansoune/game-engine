@@ -43,6 +43,20 @@ impl Transform {
             ],
         }
     }
+
+    pub fn is_valid(self) -> bool {
+        let finite = |v: Vec3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
+        let r = self.rotation;
+        finite(self.translation)
+            && finite(self.scale)
+            && self.scale.x > 0.0
+            && self.scale.y > 0.0
+            && self.scale.z > 0.0
+            && r.x.is_finite()
+            && r.y.is_finite()
+            && r.z.is_finite()
+            && r.w.is_finite()
+    }
 }
 
 impl Default for Transform {
