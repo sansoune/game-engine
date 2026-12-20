@@ -1,8 +1,8 @@
-mod transform;
 mod error;
+mod transform;
 
-pub use transform::Transform;
 pub use error::SceneError;
+pub use transform::Transform;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,8 +14,6 @@ impl EntityId {
         self.0
     }
 }
-
-
 
 #[derive(Default)]
 struct Hierarchy {
